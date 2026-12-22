@@ -1,51 +1,78 @@
+"""Streamlit web app for the Bengaluru house price model.
+
+Run with: streamlit run app.py
+"""
 import streamlit as st
-import pandas as pd
-import numpy as np
-  
-from sklearn.linear_model import LinearRegression
-from sklearn.model_selection import train_test_split
- 
 
-# Load the dataset
-df = pd.read_csv('Bengaluru_House_Data.csv')
+from model import (
+    DATA_PATH,
+    OTHER,
+    clean_data,
+    format_price,
+    input_warnings,
+    load_data,
+    predict_price,
+    train,
+)
 
-# Data cleaning
-df = df.dropna()
-df['bhk'] = df['size'].apply(lambda x: int(x.split(' ')[0]))
+st.set_page_config(page_title="Bengaluru House Price Predictor", layout="centered")
 
-def convert_sqft(x):
-    try:
-        return float(x)
-    except:
-        tokens = x.split('-')
-        if len(tokens) == 2:
-            return (float(tokens[0]) + float(tokens[1])) / 2
-        return None
 
-df['total_sqft'] = df['total_sqft'].apply(convert_sqft)
-df = df.dropna(subset=['total_sqft'])
+@st.cache_resource(show_spinner="Training the model (first run only)...")
+def get_model():
+    return train(clean_data(load_data(DATA_PATH)))
 
-# Prepare model data
-df_model = df[['total_sqft', 'bath', 'bhk', 'price']]
-X = df_model.drop('price', axis=1)
-y = df_model['price']
 
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=10)
-
-# Train the model
-model = LinearRegression()
-model.fit(X_train, y_train)
-
-# Streamlit UI
 st.title("Bengaluru House Price Predictor")
+st.caption("Estimate a home's price from its location, area, bathrooms and BHK.")
 
-st.write("Enter the details of the house to predict the price (in Lakhs):")
+try:
+    model = get_model()
+except FileNotFoundError:
+    st.error(f"The dataset `{DATA_PATH.name}` was not found next to app.py.")
+    st.stop()
+except Exception as error:  # keep the app up and show what went wrong
+    st.error(f"Could not train the model: {error}")
+    st.stop()
 
-sqft = st.number_input("Total Square Feet", min_value=300.0, max_value=10000.0, value=1000.0)
-bath = st.number_input("Number of Bathrooms", min_value=1, max_value=10, value=2)
-bhk = st.number_input("Number of BHK", min_value=1, max_value=10, value=2)
+with st.form("house"):
+    location = st.selectbox(
+        "Location",
+        options=model.locations,
+        format_func=lambda loc: "Other / not listed" if loc == OTHER else loc,
+        help="Locations with 10 or fewer listings are grouped as 'Other'.",
+    )
+    area_col, bhk_col, bath_col = st.columns(3)
+    sqft = area_col.number_input(
+        "Area (sq ft)", min_value=300.0, max_value=50_000.0, value=1200.0, step=50.0
+    )
+    bhk = bhk_col.number_input("BHK", min_value=1, max_value=20, value=2, step=1)
+    bath = bath_col.number_input("Bathrooms", min_value=1, max_value=20, value=2, step=1)
+    submitted = st.form_submit_button("Predict price", type="primary", width="stretch")
 
-if st.button("Predict Price"):
-    input_data = np.array([[sqft, bath, bhk]])
-    predicted_price = model.predict(input_data)[0]
-    st.success(f"Predicted Price: ₹ {predicted_price:.2f} Lakhs")
+if submitted:
+    for warning in input_warnings(sqft, bath, bhk):
+        st.warning(f"{warning} The estimate may be less accurate.")
+    try:
+        price = predict_price(model, location, sqft, bath, bhk)
+    except ValueError as error:
+        st.error(str(error))
+    else:
+        typical_error = model.metrics["mape"]
+        low, high = price * (1 - typical_error), price * (1 + typical_error)
+        st.metric("Estimated price", format_price(price))
+        st.caption(
+            f"Likely range: {format_price(low)} to {format_price(high)} "
+            f"(the model is off by about {typical_error:.0%} on average)."
+        )
+
+with st.expander("About the model"):
+    m = model.metrics
+    st.markdown(
+        f"""
+- **Model:** gradient-boosted trees on log(price), with location as a category
+- **Data:** {m['rows']:,} cleaned listings from the Bengaluru house prices dataset
+- **Test set:** R² {m['r2']:.2f}, average error {format_price(m['mae_lakhs'])} ({m['mape']:.0%})
+- Prices are in Lakhs (1 Lakh = ₹100,000; 1 Crore = 100 Lakh).
+"""
+    )
