@@ -1,48 +1,80 @@
-🏠 House Price Prediction App
-This is a Machine Learning web app that predicts house prices based on various features like location, BHK, area, and more. The user interface is built using Streamlit, and the model is trained using Scikit-learn.
+<div align="center">
 
-🚀 Features
-Predicts house prices based on user inputs
+# Bengaluru House Price Predictor
 
-Clean and interactive Streamlit UI
+Predict the price of a house in Bengaluru from its area, bathrooms and BHK.
+A linear regression model trained on 13,000+ real listings, served as a Streamlit web app.
 
-Uses regression algorithms for prediction
+<img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" />
+<img src="https://img.shields.io/badge/Scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white" />
+<img src="https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white" />
+<img src="https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white" />
+<img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" />
+<img src="https://img.shields.io/badge/Jupyter-F37626?style=for-the-badge&logo=jupyter&logoColor=white" />
 
-Visualizes data distribution and trends
+</div>
 
-Real-world dataset from Kaggle
+---
 
-🛠️ Tech Stack
-Python
+## How it works
 
-Pandas, NumPy, Matplotlib, Seaborn
+```mermaid
+flowchart LR
+    A[Bengaluru_House_Data.csv] --> B[Clean data]
+    B --> C[Features: sqft, bath, BHK]
+    C --> D[Train Linear Regression]
+    D --> E[Streamlit app]
+    E --> F[Predicted price in Lakhs]
+```
 
-Scikit-learn (Linear Regression, Decision Tree)
+1. **Load** the Bengaluru house dataset (13,320 listings).
+2. **Clean** it: drop missing rows, read BHK from text like `2 BHK` or `4 Bedroom`, and turn area ranges like `1133 - 1384` into their average.
+3. **Train** a Linear Regression model on `total_sqft`, `bath` and `bhk`, with an 80/20 train/test split.
+4. **Predict** in the web app: enter the details and get an estimated price in Lakhs (₹).
 
-Streamlit (for web UI)
+## Features
 
-Jupyter Notebook / VS Code
+| | |
+|---|---|
+| **Web app** | Enter square feet, bathrooms and BHK, then click **Predict Price** |
+| **Data cleaning** | Handles missing values, text sizes and area ranges |
+| **Notebook** | Step-by-step training, R² score and MSE, actual vs predicted comparison, scatter plot |
+| **Real data** | Bengaluru house prices dataset (Kaggle) |
 
-📊 Dataset
-The dataset contains features like:
+## Quick start
 
-Total Square Feet
+```bash
+git clone https://github.com/TarunKayat/House-Price-Prediction.git
+cd House-Price-Prediction
+pip install -r requirements.txt
+streamlit run app.py
+```
 
-BHK (Bedrooms, Halls, Kitchens)
+Open http://localhost:8501 in your browser.
 
-Location
+To see the training and evaluation, open `house.ipynb` in Jupyter or VS Code.
 
-Number of Bathrooms
+## Project structure
 
-Price
+```
+House-Price-Prediction/
+├── app.py                    # Streamlit app: cleans data, trains model, predicts
+├── house.ipynb               # Notebook: training, evaluation and plots
+├── Bengaluru_House_Data.csv  # Dataset (13,320 listings)
+└── requirements.txt
+```
 
- 
+## Next steps
 
-🧠 Machine Learning
-Data cleaning and preprocessing
+- Add **location** as a feature, since it is in the dataset but not yet used by the model
+- Try Decision Tree, Random Forest and XGBoost and compare them with Linear Regression
+- Remove price-per-sqft outliers to improve accuracy
+- Deploy on Streamlit Community Cloud
 
-Feature selection & encoding
+---
 
-Model training using Linear Regression
+<div align="center">
 
-Model evaluation using R² Score, MAE
+Built by **[Tarun Kayat](https://github.com/TarunKayat)**, AI Engineer · [tarunkayat100@gmail.com](mailto:tarunkayat100@gmail.com)
+
+</div>
